@@ -1431,6 +1431,20 @@ mark { background: var(--yellow-bg); color: var(--ink); padding: 0 2px; border-r
 .kc-open { box-shadow: 0 4px 14px rgba(0,0,0,.10); }
 #exDayPanel.flash { outline: 2px solid var(--green); transition: outline 0.3s; }
 
+/* ===== v7: řádky revizí ===== */
+.maint-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 2px; border-top: 1px solid var(--line); }
+.maint-row:first-child { border-top: none; }
+.maint-row .tdue-left { flex: 0 0 auto; margin-top: 2px; min-width: 128px; }
+.maint-main { flex: 1; min-width: 0; cursor: pointer; }
+.maint-name { font-weight: 650; font-size: 13.5px; }
+.maint-sub { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--ink-soft); margin-top: 2px; }
+.maint-note { font-size: 12px; color: var(--ink-muted); margin-top: 3px; }
+.maint-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; justify-content: flex-end; }
+@media (max-width: 700px) {
+  .maint-row { flex-wrap: wrap; }
+  .maint-actions { width: 100%; }
+}
+
 /* ===== v5.1: mobilní FAB ===== */
 #fab {
   position: fixed; right: 18px; bottom: 20px; z-index: 60;
@@ -1498,6 +1512,7 @@ mark { background: var(--yellow-bg); color: var(--ink); padding: 0 2px; border-r
       <div class="nav-item active" data-page="info"><span class="nav-icon">🧒</span><span class="nav-label">Info</span></div>
       <div class="nav-item" data-page="examinations"><span class="nav-icon">🔬</span><span class="nav-label">Vyšetření</span><span class="nav-count" id="cnt-exam">0</span></div>
       <div class="nav-item" data-page="appointments"><span class="nav-icon">🩺</span><span class="nav-label">Kontroly</span></div>
+      <div class="nav-item" data-page="maintenance"><span class="nav-icon">🔧</span><span class="nav-label">Revize</span></div>
     </nav>
 
     <div class="sidebar-footer">
@@ -1508,7 +1523,6 @@ mark { background: var(--yellow-bg); color: var(--ink); padding: 0 2px; border-r
       </div>
       <button class="btn-io" onclick="exportData()">↓ Záloha do souboru (JSON)</button>
       <button class="btn-io" onclick="openBackups()">↺ Zálohy</button>
-      <button class="btn-io" onclick="migrateToV6()" style="color: var(--blue, #2c4f6b);">⇪ Migrace v6 (jen zdravotní karta)</button>
       <button class="btn-io" onclick="resetData()" style="color: var(--red);">⌫ Smazat všechna data</button>
       <button class="btn-logout" onclick="logout()">⎋ Odhlásit</button>
     </div>
@@ -1549,11 +1563,13 @@ const SEED = {
   "principles": null,
   "yearRhythm": [],
   "measurements": [],
-  "meta": { "version": 6 }
+  "maintenance": [],
+  "notesText": "",
+  "meta": { "version": 7 }
 };
 
 // DEMO data (#demo) — smyšlená ukázka, nic osobního
-const DEMO_DATA = {"patient": {"name": "Ukázkový syn", "birth": "— demo —", "birthIso": "2018-03-15", "insurance": "—", "dysmorphia": []}, "diagnoses": [{"code": "H52.2", "name": "Ukázková diagnóza A", "status": "sledování", "note": "Demo záznam"}, {"code": "M21.4", "name": "Ukázková diagnóza B", "status": "aktivní", "note": "Demo záznam"}], "contacts": [{"name": "MUDr. Ukázková", "specialty": "Pediatrie", "role": "praktický lékař", "phone": "+420 000 000 000", "email": "", "status": "aktivní"}, {"name": "MUDr. Vzorek", "specialty": "Oční", "role": "ortoptika", "phone": "+420 111 111 111", "email": "", "status": "objednat"}, {"name": "FN Ukázkov — neurologie", "specialty": "Neurologie", "role": "kontroly 1× ročně", "phone": "+420 222 222 222", "email": "demo@example.cz", "status": "aktivní"}], "examinations": [{"date": "2026-09-15", "domain": "Oční", "type": "Kontrola", "conclusion": "Ukázkový závěr vyšetření.", "recommendations": "Ukázkové doporučení — kontrola za 6 měsíců.", "notes": "Naše poznámka k demu."}, {"date": "2026-05-02", "domain": "Neurologie", "type": "Vyšetření", "conclusion": "Druhý ukázkový závěr.", "recommendations": "", "notes": ""}], "appointments": [{"ambulance": "Oční", "lekar": "MUDr. Vzorek", "kde": "Poliklinika Demo", "budouciDate": "2027-01-14", "cas": "8:30", "frekvence": "půlročně", "telefon": "+420 111 111 111", "komentar": "Vzít brýle"}, {"ambulance": "Neurologie", "lekar": "FN Ukázkov", "budouciDate": "2026-10-02", "frekvence": "ročně"}]};
+const DEMO_DATA = {"patient": {"name": "Ukázkový syn", "birth": "— demo —", "birthIso": "2018-03-15", "insurance": "—", "dysmorphia": []}, "diagnoses": [{"code": "H52.2", "name": "Ukázková diagnóza A", "status": "sledování", "note": "Demo záznam"}, {"code": "M21.4", "name": "Ukázková diagnóza B", "status": "aktivní", "note": "Demo záznam"}], "contacts": [{"name": "MUDr. Ukázková", "specialty": "Pediatrie", "role": "praktický lékař", "phone": "+420 000 000 000", "email": "", "status": "aktivní"}, {"name": "MUDr. Vzorek", "specialty": "Oční", "role": "ortoptika", "phone": "+420 111 111 111", "email": "", "status": "objednat"}, {"name": "FN Ukázkov — neurologie", "specialty": "Neurologie", "role": "kontroly 1× ročně", "phone": "+420 222 222 222", "email": "demo@example.cz", "status": "aktivní"}], "examinations": [{"date": "2026-09-15", "domain": "Oční", "type": "Kontrola", "conclusion": "Ukázkový závěr vyšetření.", "recommendations": "Ukázkové doporučení — kontrola za 6 měsíců.", "notes": "Naše poznámka k demu."}, {"date": "2026-05-02", "domain": "Neurologie", "type": "Vyšetření", "conclusion": "Druhý ukázkový závěr.", "recommendations": "", "notes": ""}], "maintenance": [{"name": "Komín — spalinová cesta", "kind": "Revize (odborník)", "dueDate": "2026-11-20", "freqMonths": 12, "contact": "Kominictví Vzor", "phone": "+420 333 333 333", "note": "Povinná 1× ročně", "lastDone": ""}, {"name": "Elektroinstalace — revize", "kind": "Revize (odborník)", "dueDate": "2027-06-01", "freqMonths": 60, "contact": "", "phone": "", "note": "", "lastDone": ""}, {"name": "Pračka — filtr a guma", "kind": "Naše údržba", "dueDate": "2027-01-05", "freqMonths": 3, "contact": "", "phone": "", "note": "Filtr, guma, dávkovač", "lastDone": "2026-10-05"}], "appointments": [{"ambulance": "Oční", "lekar": "MUDr. Vzorek", "kde": "Poliklinika Demo", "budouciDate": "2027-01-14", "cas": "8:30", "frekvence": "půlročně", "telefon": "+420 111 111 111", "komentar": "Vzít brýle"}, {"ambulance": "Neurologie", "lekar": "FN Ukázkov", "budouciDate": "2026-10-02", "frekvence": "ročně"}]};
 </script>
 <script id="appjs">
 // ============================================================
@@ -1984,6 +2000,7 @@ function fabTarget() {
   if (!DB) return null;
   if (currentPage === "appointments") return { label: "+", title: "Nová kontrola", run: () => addAppt() };
   if (currentPage === "examinations") return { label: "+", title: "Nové vyšetření", run: () => addExam() };
+  if (currentPage === "maintenance") return { label: "+", title: "Nová revize / údržba", run: () => addMaint() };
   return null;
 }
 function updateFab() {
@@ -2078,21 +2095,6 @@ function resetData() {
   }, 800);
 }
 
-function migrateToV6() {
-  if (!confirm("MIGRACE na verzi 6 — jen zdravotní karta:\n\n• Z cloudu se ODSTRANÍ: úkoly (oba seznamy), revize a údržba, deník, cvičení a aktivity\n• ZŮSTANE: profil, diagnózy, lékaři, vyšetření, kontroly, genetika, témata, poznámky (a historie měření zůstane uložená, jen bez stránky)\n• Nejdřív se stáhne záloha do souboru\n\nPokračovat?")) return;
-  exportData();
-  setTimeout(() => {
-    if (!confirm("Záloha stažena. Teď opravdu migrovat?")) return;
-    ["tasks", "adminTasks", "maintenance", "taskCategories", "diary", "activities", "exerciseLog", "exerciseTypes", "exerciseTemplates", "supplements", "equipment"].forEach(k => { delete DB[k]; });
-    ensureShape(DB);
-    if (!DB.meta) DB.meta = {};
-    DB.meta.version = 6;
-    DB.meta.migrated = new Date().toISOString();
-    save();
-    renderAll();
-    alert("✓ Migrace v6 dokončena — appka je teď čistá zdravotní karta.");
-  }, 800);
-}
 
 
 // ============================================================
@@ -2485,6 +2487,34 @@ function qaFields(q) {
 function addDoctorQuestion() { openModal("Nová otázka pro lékaře", qaFields({}), d => { if (!DB.questions) DB.questions = []; DB.questions.push(d); }); }
 function editDoctorQuestion(i) { const q = DB.questions[i]; openModal("Upravit otázku", qaFields(q), d => { DB.questions[i] = { ...q, ...d }; }); }
 
+// Složené staré struktury (principy, rytmus roku) převedené do jednoho editovatelného textu
+function notesLegacyAsText() {
+  const pr = DB.principles, yr = DB.yearRhythm;
+  let t = [];
+  if (pr) {
+    t.push("PRINCIPY PRÁCE");
+    if (pr.mindset) t.push(pr.mindset, "");
+    (pr.six || []).forEach(s => t.push("• " + s.name + ": " + s.text));
+    (pr.situations || []).forEach(s => t.push("• " + s.sit + " — ano: " + s.yes + " · ne: " + s.no));
+    (pr.rules || []).forEach(r => t.push("• " + r));
+  }
+  if (yr && yr.length) {
+    t.push("", "RYTMUS ROKU");
+    yr.forEach(y => t.push("• " + y.quarter + (y.label && y.label !== "—" ? " — " + y.label : "") + ": " + y.text));
+  }
+  return t.join("\n");
+}
+
+function editNotesText() {
+  const current = (DB.notesText && DB.notesText.trim()) ? DB.notesText : notesLegacyAsText();
+  openModal("Volné poznámky", [
+    { key: "t", label: "Poznámky (volný text — piš si sem cokoliv)", type: "textarea", value: current }
+  ], d => {
+    DB.notesText = d.t || "";
+    if (DB.notesText.trim()) { DB.principles = null; DB.yearRhythm = []; } // od teď jediný zdroj
+  });
+}
+
 function renderProfileNotes() {
   const pr = DB.principles, yr = DB.yearRhythm, qs = DB.questions;
   let html = "";
@@ -2496,27 +2526,32 @@ function renderProfileNotes() {
       `</ul></div>` : `<div class="empty" style="padding:10px">Zatím žádné otázky.</div>`) +
     `</div></div>`;
 
-  if (pr) {
-    let body = "";
-    if (pr.mindset) body += `<p>${esc(pr.mindset)}</p>`;
-    if (pr.six && pr.six.length) body += `<ul>` + pr.six.map(s => `<li><strong>${esc(s.name)}:</strong> ${esc(s.text)}</li>`).join("") + `</ul>`;
-    if (pr.situations && pr.situations.length) body += pr.situations.map(s => `<p><strong>${esc(s.sit)}</strong> — ano: ${esc(s.yes)} · ne: ${esc(s.no)}</p>`).join("");
-    if (pr.rules && pr.rules.length) body += `<ul>` + pr.rules.map(r => `<li>${esc(r)}</li>`).join("") + `</ul>`;
-    html += `<div class="section"><div class="section-title">Principy práce <div class="section-title-line"></div></div>
-      <div class="card"><div class="prose">${body}</div></div></div>`;
+  if (DB.notesText && DB.notesText.trim()) {
+    html += `<div class="section"><div class="section-title">Volné poznámky <div class="section-title-line"></div><button class="btn" onclick="editNotesText()">✎ Upravit</button></div>
+      <div class="card"><div class="prose" style="white-space:pre-wrap">${esc(DB.notesText)}</div></div></div>`;
+  } else {
+    if (pr) {
+      let body = "";
+      if (pr.mindset) body += `<p>${esc(pr.mindset)}</p>`;
+      if (pr.six && pr.six.length) body += `<ul>` + pr.six.map(s => `<li><strong>${esc(s.name)}:</strong> ${esc(s.text)}</li>`).join("") + `</ul>`;
+      if (pr.situations && pr.situations.length) body += pr.situations.map(s => `<p><strong>${esc(s.sit)}</strong> — ano: ${esc(s.yes)} · ne: ${esc(s.no)}</p>`).join("");
+      if (pr.rules && pr.rules.length) body += `<ul>` + pr.rules.map(r => `<li>${esc(r)}</li>`).join("") + `</ul>`;
+      html += `<div class="section"><div class="section-title">Principy práce <div class="section-title-line"></div><button class="btn" onclick="editNotesText()">✎ Upravit</button></div>
+        <div class="card"><div class="prose">${body}</div></div></div>`;
+    }
+    if (yr && yr.length) {
+      html += `<div class="section"><div class="section-title">Rytmus roku <div class="section-title-line"></div>${pr ? "" : `<button class="btn" onclick="editNotesText()">✎ Upravit</button>`}</div>
+        <div class="card"><div class="prose">` +
+        yr.map(y => `<p><strong>${esc(y.quarter)}${y.label && y.label !== "—" ? " — " + esc(y.label) : ""}:</strong> ${esc(y.text)}</p>`).join("") +
+        `</div></div></div>`;
+    }
+    if (!pr && (!yr || !yr.length)) {
+      html += `<div class="section"><div class="section-title">Volné poznámky <div class="section-title-line"></div><button class="btn" onclick="editNotesText()">✎ Upravit</button></div>
+        <div class="card"><div class="empty" style="padding:12px">Zatím prázdné — sem si můžeš psát cokoliv.</div></div></div>`;
+    }
   }
 
-  if (yr && yr.length) {
-    html += `<div class="section"><div class="section-title">Rytmus roku <div class="section-title-line"></div></div>
-      <div class="card"><div class="prose">` +
-      yr.map(y => `<p><strong>${esc(y.quarter)}${y.label && y.label !== "—" ? " — " + esc(y.label) : ""}:</strong> ${esc(y.text)}</p>`).join("") +
-      `</div></div></div>`;
-  }
-
-  if (!html) return "";
-  return `<div class="section" style="margin-top:32px">
-      <div style="font-family:var(--serif);font-size:12px;color:var(--ink-muted);text-transform:uppercase;letter-spacing:.08em">Poznámky (přesunuto ze samostatných sekcí)</div>
-    </div>` + html;
+  return html;
 }
 
 function editProfile() {
@@ -3141,17 +3176,142 @@ function doctorsBody() {
 
 
 
+// ============================================================
+// PAGE: REVIZE A ÚDRŽBA — periodické revize (odborník) + naše údržba spotřebičů
+// ============================================================
+
+const MAINT_KINDS = ["Revize (odborník)", "Naše údržba"];
+// Startovací katalog běžných revizí a údržby s obvyklou frekvencí
+const MAINT_STARTER = [
+  { name: "Komín — spalinová cesta", kind: "Revize (odborník)", freqMonths: 12, note: "Povinná kontrola 1× ročně (kominík)" },
+  { name: "Plynový kotel — servis", kind: "Revize (odborník)", freqMonths: 12, note: "Servisní prohlídka 1× ročně" },
+  { name: "Elektroinstalace — revize", kind: "Revize (odborník)", freqMonths: 60, note: "Revizní technik, obvykle 1× za 5 let" },
+  { name: "Hromosvod — revize", kind: "Revize (odborník)", freqMonths: 48, note: "Obvykle 1× za 4 roky" },
+  { name: "Hasicí přístroj — kontrola", kind: "Revize (odborník)", freqMonths: 12, note: "" },
+  { name: "Garážová vrata — servis", kind: "Revize (odborník)", freqMonths: 12, note: "" },
+  { name: "Okna — seřízení kování", kind: "Revize (odborník)", freqMonths: 24, note: "" },
+  { name: "Bojler — odkalení / anoda", kind: "Revize (odborník)", freqMonths: 24, note: "" },
+  { name: "Pračka — filtr a guma", kind: "Naše údržba", freqMonths: 3, note: "Filtr, guma dvířek, dávkovač" },
+  { name: "Myčka — filtr a ramena", kind: "Naše údržba", freqMonths: 3, note: "" },
+  { name: "Digestoř — tukové filtry", kind: "Naše údržba", freqMonths: 3, note: "" },
+  { name: "Trouba — čištění", kind: "Naše údržba", freqMonths: 6, note: "" },
+  { name: "Lednice — kondenzátor a těsnění", kind: "Naše údržba", freqMonths: 12, note: "" }
+];
+
+function maintList() { if (!Array.isArray(DB.maintenance)) DB.maintenance = []; return DB.maintenance; }
+
+// Štítek termínu: po termínu / do 30 dní / datum / bez termínu
+function maintDue(m) {
+  const d = parseDateIso(m.dueDate);
+  if (!d) return `<span class="due-b due-none">bez termínu</span>`;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const days = daysBetween(today, d);
+  const lbl = d.getDate() + ". " + (d.getMonth() + 1) + ". " + d.getFullYear();
+  if (days < 0) return `<span class="due-b due-over">⚠ po termínu · ${esc(lbl)}</span>`;
+  if (days === 0) return `<span class="due-b due-soon">dnes</span>`;
+  if (days <= 30) return `<span class="due-b due-soon">${esc(lbl)} · za ${days} d</span>`;
+  return `<span class="due-b due-later">${esc(lbl)}</span>`;
+}
+
+function maintRow(m) {
+  const i = maintList().indexOf(m);
+  return `<div class="maint-row">
+    <span class="tdue-left">${maintDue(m)}</span>
+    <div class="maint-main" onclick="editMaint(${i})">
+      <div class="maint-name">${esc(m.name)}</div>
+      <div class="maint-sub">
+        ${m.contact ? `<span>${esc(m.contact)}</span>` : ""}
+        ${m.freqMonths ? `<span>↻ po ${esc(String(m.freqMonths))} měs.</span>` : ""}
+        ${m.lastDone ? `<span>naposledy ${esc(fmtMonthCz(m.lastDone))}</span>` : ""}
+      </div>
+      ${m.note ? `<div class="maint-note">${esc(m.note)}</div>` : ""}
+    </div>
+    <span class="maint-actions">
+      ${m.phone ? `<a class="btn" style="padding:5px 10px;font-size:12px;text-decoration:none" href="tel:${esc(m.phone)}">📞 ${esc(m.phone)}</a>` : ""}
+      <button class="btn" style="padding:5px 10px;font-size:12px" onclick="markMaintDone(${i})" title="Provedeno — posune termín podle frekvence">✓ Provedeno</button>
+      <button class="icon-btn" onclick="editMaint(${i})">✎</button>
+      <button class="icon-btn" onclick="deleteRow('maintenance', ${i}, 'položku')">✕</button>
+    </span>
+  </div>`;
+}
+
+function renderMaintenance() {
+  const list = maintList().slice().sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
+  const pro = list.filter(m => m.kind !== "Naše údržba");
+  const own = list.filter(m => m.kind === "Naše údržba");
+  const sect = (title, items, hint) => `
+    <div class="section">
+      <div class="section-title">${title} <div class="section-title-line"></div></div>
+      <div class="card" style="padding:4px 14px">
+        ${items.length ? items.map(maintRow).join("") : `<div class="empty" style="padding:14px">${hint}</div>`}
+      </div>
+    </div>`;
+  return `
+    <div class="page-header">
+      <div>
+        <div class="page-title">Revize a údržba</div>
+        <div class="page-subtitle">${list.length} položek · „✓ Provedeno“ posune termín podle frekvence</div>
+      </div>
+      <div class="page-actions">
+        ${!list.length ? `<button class="btn" onclick="maintAddStarter()">➕ Předvyplnit běžné revize</button>` : ""}
+        <button class="btn primary" onclick="addMaint()">+ Nová položka</button>
+      </div>
+    </div>
+    ${sect("🛠 Revize odborníkem", pro, "Komín, kotel, elektro, hromosvod… — přidej ručně, nebo si nech předvyplnit běžné revize tlačítkem nahoře.")}
+    ${sect("🏠 Naše údržba spotřebičů", own, "Pračka, myčka, trouba… — u druhu vyber „Naše údržba“.")}
+  `;
+}
+
+function maintAddStarter() {
+  if (!confirm("Předvyplnit " + MAINT_STARTER.length + " běžných revizí a údržeb?\n\nTermíny budou prázdné — doplníš si je podle toho, kdy co u vás proběhlo naposledy. Co se nehodí, prostě smažeš (✕).")) return;
+  MAINT_STARTER.forEach(s => maintList().push({ ...s, dueDate: "", contact: "", phone: "", lastDone: "" }));
+  save(); renderAll();
+}
+
+function maintFields(m) {
+  m = m || {};
+  return [
+    { key: "name", label: "Co (např. Komín — spalinová cesta)", type: "datalist", options: MAINT_STARTER.map(s => s.name), value: m.name || "" },
+    { key: "kind", label: "Druh", type: "select", options: MAINT_KINDS, value: m.kind || MAINT_KINDS[0] },
+    { key: "dueDate", label: "Příští termín (kdy má proběhnout / přijet servisák)", type: "date", value: m.dueDate || "" },
+    { key: "freqMonths", label: "Opakovat po … měsících (např. 12; nech prázdné pro jednorázové)", value: m.freqMonths ? String(m.freqMonths) : "" },
+    { key: "contact", label: "Servisák / firma (volitelné)", value: m.contact || "" },
+    { key: "phone", label: "Telefon (volitelné)", value: m.phone || "" },
+    { key: "note", label: "Poznámka (co se dělá, ceny…)", type: "textarea", value: m.note || "" }
+  ];
+}
+function applyMaint(m, d) {
+  return { ...m, name: d.name || "(bez názvu)", kind: d.kind || MAINT_KINDS[0], dueDate: d.dueDate || "", freqMonths: parseInt(d.freqMonths, 10) || 0, contact: d.contact || "", phone: d.phone || "", note: d.note || "" };
+}
+function addMaint() { openModal("Nová revize / údržba", maintFields({}), d => maintList().push(applyMaint({ lastDone: "" }, d))); }
+function editMaint(i) { const m = maintList()[i]; openModal("Upravit", maintFields(m), d => { DB.maintenance[i] = applyMaint(m, d); }); }
+function markMaintDone(i) {
+  const m = maintList()[i];
+  if (!m) return;
+  m.lastDone = isoLocal();
+  if (m.freqMonths > 0) {
+    const base = new Date();
+    base.setMonth(base.getMonth() + m.freqMonths);
+    m.dueDate = isoLocal(base);
+  } else {
+    m.dueDate = "";
+  }
+  save(); renderAll();
+}
+
 const PAGES = {
   info: renderInfo,
   examinations: renderExaminations,
-  appointments: renderAppointments
+  appointments: renderAppointments,
+  maintenance: renderMaintenance
 };
 
 // Sekční barevnost — každá stránka má svůj akcent (--sec)
 const PAGE_ACCENT = {
   info:         "var(--accent)",
   examinations: "var(--blue)",
-  appointments: "var(--teal)"
+  appointments: "var(--teal)",
+  maintenance:  "var(--blue)"
 };
 
 // Staré cíle vedou do nových sdružených stránek
