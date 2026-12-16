@@ -2904,6 +2904,16 @@ function renderAppointments() {
   });
   _kbPlan.sort((a, b) => (a.nextEst ? a.nextEst.getTime() : Infinity) - (b.nextEst ? b.nextEst.getTime() : Infinity));
 
+  // 1. sloupec dohromady (skutečné karty bez data + návrhy), řazené podle naléhavosti odhadu
+  const estOfNoDate = a => {
+    const last = parseDateIso(a.posledniDate), months = parseFreqMonths(a.frekvence);
+    return (last && months) ? addMonthsDate(last, months).getTime() : Infinity;
+  };
+  const planColumn = [
+    ...noDate.map(a => ({ est: estOfNoDate(a), html: () => apptCard(a, "noDate", today) })),
+    ..._kbPlan.map((p, idx) => ({ est: p.nextEst ? p.nextEst.getTime() : Infinity, html: () => kbPlanCard(p, idx, today) }))
+  ].sort((a, b) => a.est - b.est);
+
   const planCount = _kbPlan.length + noDate.length;
   const nearest = planned[0];
 
@@ -2921,8 +2931,7 @@ function renderAppointments() {
     <div class="kb-grid">
       <div class="kb-col">
         <div class="kb-head" style="color:var(--yellow)">📞 Naplánovat <span class="kb-count">${planCount}</span></div>
-        ${noDate.map(a => apptCard(a, "noDate", today)).join("")}
-        ${_kbPlan.map((p, idx) => kbPlanCard(p, idx, today)).join("")}
+        ${planColumn.map(x => x.html()).join("")}
         ${planCount ? "" : `<div class="kb-empty">Vše má svůj termín 🎉</div>`}
       </div>
       <div class="kb-col">
@@ -2979,7 +2988,7 @@ function apptCard(a, mode, today) {
   const i = DB.appointments.indexOf(a);
   today = today || (() => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; })();
   const d = parseDateIso(a.budouciDate);
-  let semHtml = "";
+  let semHtml = "", ndCls = "orange";
   if (mode === "planned" && d) {
     const days = daysBetween(today, d);
     const cls = days <= 7 ? "orange" : "green";
@@ -2991,11 +3000,12 @@ function apptCard(a, mode, today) {
     const last = parseDateIso(a.posledniDate);
     const est = (last && months) ? addMonthsDate(last, months) : null;
     const sem = apptSemafor(est, today);
+    ndCls = sem.cls;
     semHtml = `<div class="sem-row"><span class="sem-dot ${sem.cls}"></span><span>bez termínu — ${esc(sem.label)}</span></div>`;
   } else if (mode === "done" && d) {
     semHtml = `<div class="sem-row"><span class="sem-dot grey"></span><span>proběhlo před ${-daysBetween(today, d)} d</span></div>`;
   }
-  return `<div class="appt-card${mode === "noDate" ? " kb-card sem-orange" : ""}">
+  return `<div class="appt-card${mode === "noDate" ? " kb-card sem-" + ndCls : ""}">
             ${semHtml}
             <div class="appt-card-head">
               <div>
