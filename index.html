@@ -877,10 +877,11 @@ body {
 .row-actions {
   display: flex;
   gap: 4px;
-  opacity: 0;
+  opacity: 0.55; /* editace viditelná vždy, po najetí plně */
   transition: opacity 0.12s;
 }
-.item-row:hover .row-actions, .tbl tr:hover .row-actions { opacity: 1; }
+.item-row:hover .row-actions, .tbl tr:hover .row-actions,
+.doc-row:hover .row-actions, .row-actions:hover { opacity: 1; }
 .icon-btn {
   background: none;
   border: none;
