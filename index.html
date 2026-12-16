@@ -1431,6 +1431,10 @@ mark { background: var(--yellow-bg); color: var(--ink); padding: 0 2px; border-r
 .kc-open { box-shadow: 0 4px 14px rgba(0,0,0,.10); }
 #exDayPanel.flash { outline: 2px solid var(--green); transition: outline 0.3s; }
 
+/* ===== v8: proběhlé kontroly tlumeně ===== */
+.appt-done-wrap { opacity: 0.62; position: relative; }
+.appt-done-wrap::after { content: "✓ proběhlo"; position: absolute; top: 8px; right: 10px; font-size: 10px; font-weight: 700; color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); border-radius: 999px; padding: 2px 8px; }
+
 /* ===== v7: řádky revizí ===== */
 .maint-row { display: flex; align-items: flex-start; gap: 12px; padding: 11px 2px; border-top: 1px solid var(--line); }
 .maint-row:first-child { border-top: none; }
@@ -1510,7 +1514,7 @@ mark { background: var(--yellow-bg); color: var(--ink); padding: 0 2px; border-r
 
     <nav class="nav" id="nav">
       <div class="nav-item active" data-page="info"><span class="nav-icon">🧒</span><span class="nav-label">Info</span></div>
-      <div class="nav-item" data-page="examinations"><span class="nav-icon">🔬</span><span class="nav-label">Vyšetření</span><span class="nav-count" id="cnt-exam">0</span></div>
+      <div class="nav-item" data-page="examinations"><span class="nav-icon">🔬</span><span class="nav-label">Lékařské zprávy</span><span class="nav-count" id="cnt-exam">0</span></div>
       <div class="nav-item" data-page="appointments"><span class="nav-icon">🩺</span><span class="nav-label">Kontroly</span></div>
       <div class="nav-item" data-page="maintenance"><span class="nav-icon">🔧</span><span class="nav-label">Revize</span></div>
     </nav>
@@ -1564,12 +1568,14 @@ const SEED = {
   "yearRhythm": [],
   "measurements": [],
   "maintenance": [],
+  "diary": [],
+  "exerciseNotes": [],
   "notesText": "",
   "meta": { "version": 7 }
 };
 
 // DEMO data (#demo) — smyšlená ukázka, nic osobního
-const DEMO_DATA = {"patient": {"name": "Ukázkový syn", "birth": "— demo —", "birthIso": "2018-03-15", "insurance": "—", "dysmorphia": []}, "diagnoses": [{"code": "H52.2", "name": "Ukázková diagnóza A", "status": "sledování", "note": "Demo záznam"}, {"code": "M21.4", "name": "Ukázková diagnóza B", "status": "aktivní", "note": "Demo záznam"}], "contacts": [{"name": "MUDr. Ukázková", "specialty": "Pediatrie", "role": "praktický lékař", "phone": "+420 000 000 000", "email": "", "status": "aktivní"}, {"name": "MUDr. Vzorek", "specialty": "Oční", "role": "ortoptika", "phone": "+420 111 111 111", "email": "", "status": "objednat"}, {"name": "FN Ukázkov — neurologie", "specialty": "Neurologie", "role": "kontroly 1× ročně", "phone": "+420 222 222 222", "email": "demo@example.cz", "status": "aktivní"}], "examinations": [{"date": "2026-09-15", "domain": "Oční", "type": "Kontrola", "conclusion": "Ukázkový závěr vyšetření.", "recommendations": "Ukázkové doporučení — kontrola za 6 měsíců.", "notes": "Naše poznámka k demu."}, {"date": "2026-05-02", "domain": "Neurologie", "type": "Vyšetření", "conclusion": "Druhý ukázkový závěr.", "recommendations": "", "notes": ""}], "maintenance": [{"name": "Komín — spalinová cesta", "kind": "Revize (odborník)", "dueDate": "2026-11-20", "freqMonths": 12, "contact": "Kominictví Vzor", "phone": "+420 333 333 333", "note": "Povinná 1× ročně", "lastDone": ""}, {"name": "Elektroinstalace — revize", "kind": "Revize (odborník)", "dueDate": "2027-06-01", "freqMonths": 60, "contact": "", "phone": "", "note": "", "lastDone": ""}, {"name": "Pračka — filtr a guma", "kind": "Naše údržba", "dueDate": "2027-01-05", "freqMonths": 3, "contact": "", "phone": "", "note": "Filtr, guma, dávkovač", "lastDone": "2026-10-05"}], "appointments": [{"ambulance": "Oční", "lekar": "MUDr. Vzorek", "kde": "Poliklinika Demo", "budouciDate": "2027-01-14", "cas": "8:30", "frekvence": "půlročně", "telefon": "+420 111 111 111", "komentar": "Vzít brýle"}, {"ambulance": "Neurologie", "lekar": "FN Ukázkov", "budouciDate": "2026-10-02", "frekvence": "ročně"}]};
+const DEMO_DATA = {"patient": {"name": "Ukázkový syn", "birth": "— demo —", "birthIso": "2018-03-15", "insurance": "—", "dysmorphia": []}, "diagnoses": [{"code": "H52.2", "name": "Ukázková diagnóza A", "status": "sledování", "note": "Demo záznam"}, {"code": "M21.4", "name": "Ukázková diagnóza B", "status": "aktivní", "note": "Demo záznam"}], "contacts": [{"name": "MUDr. Ukázková", "specialty": "Pediatrie", "role": "praktický lékař", "phone": "+420 000 000 000", "email": "", "status": "aktivní"}, {"name": "MUDr. Vzorek", "specialty": "Oční", "role": "ortoptika", "phone": "+420 111 111 111", "email": "", "status": "objednat"}, {"name": "FN Ukázkov — neurologie", "specialty": "Neurologie", "role": "kontroly 1× ročně", "phone": "+420 222 222 222", "email": "demo@example.cz", "status": "aktivní"}], "examinations": [{"date": "2026-09-15", "domain": "Oční", "type": "Kontrola", "conclusion": "Ukázkový závěr vyšetření.", "recommendations": "Ukázkové doporučení — kontrola za 6 měsíců.", "notes": "Naše poznámka k demu."}, {"date": "2026-05-02", "domain": "Neurologie", "type": "Vyšetření", "conclusion": "Druhý ukázkový závěr.", "recommendations": "", "notes": ""}], "diary": [{"date": "2026-12-10", "note": "Vypadl zub! 🦷", "createdAt": 1}, {"date": "2026-12-02", "note": "Pochvala ve škole za čtení.", "createdAt": 2}], "exerciseNotes": [{"date": "2026-12-14", "note": "Žebřiny + protahování, 15 min", "createdAt": 1}, {"date": "2026-12-12", "note": "", "createdAt": 2}], "maintenance": [{"name": "Komín — spalinová cesta", "kind": "Revize (odborník)", "dueDate": "2026-11-20", "freqMonths": 12, "contact": "Kominictví Vzor", "phone": "+420 333 333 333", "note": "Povinná 1× ročně", "lastDone": ""}, {"name": "Elektroinstalace — revize", "kind": "Revize (odborník)", "dueDate": "2027-06-01", "freqMonths": 60, "contact": "", "phone": "", "note": "", "lastDone": ""}, {"name": "Pračka — filtr a guma", "kind": "Naše údržba", "dueDate": "2027-01-05", "freqMonths": 3, "contact": "", "phone": "", "note": "Filtr, guma, dávkovač", "lastDone": "2026-10-05"}], "appointments": [{"ambulance": "Oční", "lekar": "MUDr. Vzorek", "kde": "Poliklinika Demo", "budouciDate": "2027-01-14", "cas": "8:30", "frekvence": "půlročně", "telefon": "+420 111 111 111", "komentar": "Vzít brýle"}, {"ambulance": "Neurologie", "lekar": "FN Ukázkov", "budouciDate": "2026-10-02", "frekvence": "ročně"}]};
 </script>
 <script id="appjs">
 // ============================================================
@@ -2405,6 +2411,8 @@ function profileDiagnosesBody() {
   `;
 }
 
+let topicOpen = null; // rozbalené téma
+
 function profileTopicsBody() {
   if (!DB.topics.length) return `<div class="empty" style="padding:24px">Zatím žádná témata — přidej první tlačítkem „+ Nové téma“.</div>`;
   return DB.topics.map((t, i) => `
@@ -2477,83 +2485,6 @@ function editFamilySide(side) {
     d => { DB.family[side] = String(d.v || "").split("\n").map(x => x.trim()).filter(Boolean); });
 }
 
-function qaFields(q) {
-  q = q || {};
-  return [
-    { key: "doctor", label: "Pro koho (lékař / odbornost)", value: q.doctor || "" },
-    { key: "q", label: "Otázka", type: "textarea", value: q.q || "" }
-  ];
-}
-function addDoctorQuestion() { openModal("Nová otázka pro lékaře", qaFields({}), d => { if (!DB.questions) DB.questions = []; DB.questions.push(d); }); }
-function editDoctorQuestion(i) { const q = DB.questions[i]; openModal("Upravit otázku", qaFields(q), d => { DB.questions[i] = { ...q, ...d }; }); }
-
-// Složené staré struktury (principy, rytmus roku) převedené do jednoho editovatelného textu
-function notesLegacyAsText() {
-  const pr = DB.principles, yr = DB.yearRhythm;
-  let t = [];
-  if (pr) {
-    t.push("PRINCIPY PRÁCE");
-    if (pr.mindset) t.push(pr.mindset, "");
-    (pr.six || []).forEach(s => t.push("• " + s.name + ": " + s.text));
-    (pr.situations || []).forEach(s => t.push("• " + s.sit + " — ano: " + s.yes + " · ne: " + s.no));
-    (pr.rules || []).forEach(r => t.push("• " + r));
-  }
-  if (yr && yr.length) {
-    t.push("", "RYTMUS ROKU");
-    yr.forEach(y => t.push("• " + y.quarter + (y.label && y.label !== "—" ? " — " + y.label : "") + ": " + y.text));
-  }
-  return t.join("\n");
-}
-
-function editNotesText() {
-  const current = (DB.notesText && DB.notesText.trim()) ? DB.notesText : notesLegacyAsText();
-  openModal("Volné poznámky", [
-    { key: "t", label: "Poznámky (volný text — piš si sem cokoliv)", type: "textarea", value: current }
-  ], d => {
-    DB.notesText = d.t || "";
-    if (DB.notesText.trim()) { DB.principles = null; DB.yearRhythm = []; } // od teď jediný zdroj
-  });
-}
-
-function renderProfileNotes() {
-  const pr = DB.principles, yr = DB.yearRhythm, qs = DB.questions;
-  let html = "";
-
-  html += `<div class="section"><div class="section-title">Otázky pro lékaře <div class="section-title-line"></div><button class="btn" onclick="addDoctorQuestion()">+ Přidat</button></div>
-    <div class="card">` +
-    ((qs && qs.length) ? `<div class="prose"><ul>` +
-      qs.map((q, i) => `<li style="display:flex;justify-content:space-between;gap:8px"><span style="flex:1"><strong>${esc(q.doctor || "")}:</strong> ${esc(q.q || "")}</span><span class="row-actions" style="opacity:1"><button class="icon-btn" onclick="editDoctorQuestion(${i})">✎</button><button class="icon-btn" onclick="deleteRow('questions', ${i}, 'otázku')">✕</button></span></li>`).join("") +
-      `</ul></div>` : `<div class="empty" style="padding:10px">Zatím žádné otázky.</div>`) +
-    `</div></div>`;
-
-  if (DB.notesText && DB.notesText.trim()) {
-    html += `<div class="section"><div class="section-title">Volné poznámky <div class="section-title-line"></div><button class="btn" onclick="editNotesText()">✎ Upravit</button></div>
-      <div class="card"><div class="prose" style="white-space:pre-wrap">${esc(DB.notesText)}</div></div></div>`;
-  } else {
-    if (pr) {
-      let body = "";
-      if (pr.mindset) body += `<p>${esc(pr.mindset)}</p>`;
-      if (pr.six && pr.six.length) body += `<ul>` + pr.six.map(s => `<li><strong>${esc(s.name)}:</strong> ${esc(s.text)}</li>`).join("") + `</ul>`;
-      if (pr.situations && pr.situations.length) body += pr.situations.map(s => `<p><strong>${esc(s.sit)}</strong> — ano: ${esc(s.yes)} · ne: ${esc(s.no)}</p>`).join("");
-      if (pr.rules && pr.rules.length) body += `<ul>` + pr.rules.map(r => `<li>${esc(r)}</li>`).join("") + `</ul>`;
-      html += `<div class="section"><div class="section-title">Principy práce <div class="section-title-line"></div><button class="btn" onclick="editNotesText()">✎ Upravit</button></div>
-        <div class="card"><div class="prose">${body}</div></div></div>`;
-    }
-    if (yr && yr.length) {
-      html += `<div class="section"><div class="section-title">Rytmus roku <div class="section-title-line"></div>${pr ? "" : `<button class="btn" onclick="editNotesText()">✎ Upravit</button>`}</div>
-        <div class="card"><div class="prose">` +
-        yr.map(y => `<p><strong>${esc(y.quarter)}${y.label && y.label !== "—" ? " — " + esc(y.label) : ""}:</strong> ${esc(y.text)}</p>`).join("") +
-        `</div></div></div>`;
-    }
-    if (!pr && (!yr || !yr.length)) {
-      html += `<div class="section"><div class="section-title">Volné poznámky <div class="section-title-line"></div><button class="btn" onclick="editNotesText()">✎ Upravit</button></div>
-        <div class="card"><div class="empty" style="padding:12px">Zatím prázdné — sem si můžeš psát cokoliv.</div></div></div>`;
-    }
-  }
-
-  return html;
-}
-
 function editProfile() {
   const p = DB.patient;
   openModal("Upravit profil", [
@@ -2568,6 +2499,7 @@ function editProfile() {
     { key: "other", label: "Další klinické", type: "textarea", value: p.other }
   ], data => { DB.patient = { ...p, ...data }; });
 }
+
 
 // ============================================================
 // PAGE: DIAGNOSES
@@ -2604,13 +2536,13 @@ let examFilter = "all";
 let examOpen = null; // index rozkliknuté karty vyšetření
 
 function renderExaminations() {
-  const domains = [...new Set(DB.examinations.map(e => e.domain))];
+  const domains = [...new Set(DB.examinations.map(e => e.domain))].sort((a, b) => String(a).localeCompare(String(b), "cs"));
   const cols = examFilter === "all" ? domains : domains.filter(d => d === examFilter);
   return `
     <div class="page-header">
       <div>
-        <div class="page-title">Vyšetření</div>
-        <div class="page-subtitle">Přehled podle oblastí · ${DB.examinations.length} záznamů</div>
+        <div class="page-title">Lékařské zprávy a výstupy</div>
+        <div class="page-subtitle">${DB.examinations.length} zpráv · sdružené podle oboru, řazené abecedně</div>
       </div>
       <div class="page-actions">
         <button class="btn primary" onclick="addExam()">+ Nové vyšetření</button>
@@ -2850,6 +2782,7 @@ function editContact(i) {
     { key: "role", label: "Co řeší", value: c.role },
     { key: "phone", label: "Telefon", value: pe.phone },
     { key: "email", label: "E-mail", value: pe.email },
+    { key: "address", label: "Adresa ordinace", value: c.address || "" },
     { key: "status", label: "Status", type: "select", options: ["aktivní", "objednat", "kontaktovat", "obnovit", "při potížích", "při infektech", "při prohlídce", "dle potřeby", "po neurologovi", "1× ročně", "objednáno 2/2027"], value: c.status }
   ], data => { DB.contacts[i] = { ...c, ...data }; });
 }
@@ -2860,6 +2793,7 @@ function addContact() {
     { key: "role", label: "Co řeší", value: "" },
     { key: "phone", label: "Telefon", value: "" },
     { key: "email", label: "E-mail", value: "" },
+    { key: "address", label: "Adresa ordinace", value: "" },
     { key: "status", label: "Status", type: "select", options: ["aktivní", "objednat", "kontaktovat", "obnovit", "při potížích", "dle potřeby"], value: "aktivní" }
   ], data => { DB.contacts.push(data); });
 }
@@ -2873,37 +2807,36 @@ function renderAppointments() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const all = (DB.appointments || []);
   const isPast = a => { const d = parseDateIso(a.budouciDate); return d && d < today; };
-  const planned = all.filter(a => !isPast(a)).sort((a, b) => {
-    const da = parseDateIso(a.budouciDate), dbb = parseDateIso(b.budouciDate);
-    if (da && dbb) return da - dbb;
-    if (da) return -1; if (dbb) return 1; return 0;
-  });
-  const done = all.filter(isPast).sort((a, b) => (b.budouciDate || "").localeCompare(a.budouciDate || ""));
-  const card = a => apptCard(a);
+  // sdružení podle odbornosti (ambulance), abecedně; uvnitř: naplánované dle data, pak realizované
+  const groups = [...new Set(all.map(a => a.ambulance || "(ostatní)"))].sort((a, b) => a.localeCompare(b, "cs"));
+  const planned = all.filter(a => !isPast(a)).length;
   return `
     <div class="page-header">
       <div>
         <div class="page-title">Kontroly u lékařů</div>
-        <div class="page-subtitle">${planned.length} naplánovaných · ${done.length} realizovaných · kalendář najdeš na Přehledu</div>
+        <div class="page-subtitle">${planned} naplánovaných · ${all.length - planned} realizovaných · sdružené podle odbornosti</div>
       </div>
       <div class="page-actions">
         <button class="btn primary" onclick="addAppt()">+ Nová kontrola</button>
       </div>
     </div>
-
-    <div class="section">
-      <div class="section-title">🗓 Naplánované <div class="section-title-line"></div></div>
-      <div class="appt-cards">
-        ${planned.length ? planned.map(card).join("") : `<div class="empty" style="padding:16px">Nic naplánovaného — přidej tlačítkem „+ Nová kontrola“.</div>`}
-      </div>
-    </div>
-
-    <div class="section" style="margin-top:28px">
-      <div class="section-title">✓ Realizované <div class="section-title-line"></div></div>
-      <div class="appt-cards">
-        ${done.length ? done.map(card).join("") : `<div class="empty" style="padding:16px">Zatím žádné proběhlé kontroly.</div>`}
-      </div>
-    </div>
+    ${groups.length ? groups.map(g => {
+      const items = all.filter(a => (a.ambulance || "(ostatní)") === g);
+      const plan = items.filter(a => !isPast(a)).sort((a, b) => {
+        const da = parseDateIso(a.budouciDate), dbb = parseDateIso(b.budouciDate);
+        if (da && dbb) return da - dbb;
+        if (da) return -1; if (dbb) return 1; return 0;
+      });
+      const done = items.filter(isPast).sort((a, b) => (b.budouciDate || "").localeCompare(a.budouciDate || ""));
+      const col = catColor(g);
+      return `<div class="section">
+        <div class="section-title" style="color:${col.c}">${esc(g)} <div class="section-title-line"></div><span style="font-size:11px;color:var(--ink-muted);font-weight:400">${plan.length ? plan.length + " naplánováno" : ""}${plan.length && done.length ? " · " : ""}${done.length ? done.length + " proběhlo" : ""}</span></div>
+        <div class="appt-cards">
+          ${plan.map(a => apptCard(a)).join("")}
+          ${done.map(a => `<div class="appt-done-wrap">` + apptCard(a) + `</div>`).join("")}
+        </div>
+      </div>`;
+    }).join("") : `<div class="empty" style="padding:24px">Zatím žádné kontroly — přidej tlačítkem „+ Nová kontrola“.</div>`}
   `;
 }
 
@@ -3103,11 +3036,79 @@ let currentPage = "info";
 // PAGE: INFO — profil, diagnózy, lékaři, genetika (v5)
 // ============================================================
 
-let infoTab = "info"; // info | diagnoses | doctors | genetics | family | notes
+let infoTab = "info";
+
+// ===== Jednoduchý deník (záložka v Infu): datum + text =====
+function diaryList() { if (!Array.isArray(DB.diary)) DB.diary = []; return DB.diary; }
+
+function simpleLogBody(kind) {
+  // kind: {list, addFn, editFn, delLabel, placeholder, emptyText, inputId, dateId}
+  const items = kind.list().slice().sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+  return `
+    <div class="card elev" style="padding:14px 16px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start">
+        <input type="date" id="${kind.dateId}" value="${esc(isoLocal())}" max="${esc(isoLocal())}" style="padding:8px 10px">
+        <textarea id="${kind.inputId}" data-draft rows="2" placeholder="${kind.placeholder}" style="flex:1;min-width:220px;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:var(--bg);color:var(--ink);resize:vertical"></textarea>
+        <button class="btn primary" onclick="${kind.addFn}()">Uložit</button>
+      </div>
+    </div>
+    <div class="section" style="margin-top:16px">
+      ${items.length ? items.map(e => {
+        const i = kind.list().indexOf(e);
+        const d = parseDateIso(e.date);
+        const lab = d ? d.toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric", year: "numeric" }) : (e.date || "");
+        return `<div class="card" style="display:flex;gap:12px;align-items:flex-start;padding:11px 14px;margin-bottom:8px">
+          <span style="flex:0 0 auto;font-family:var(--mono);font-size:12px;color:var(--ink-muted);margin-top:2px;min-width:92px">${esc(lab)}</span>
+          <span style="flex:1;font-size:13.5px;line-height:1.5;white-space:pre-wrap">${esc(e.note)}</span>
+          <span class="row-actions" style="opacity:1">
+            <button class="icon-btn" onclick="${kind.editFn}(${i})">✎</button>
+            <button class="icon-btn" onclick="deleteRow('${kind.dbKey}', ${i}, '${kind.delLabel}')">✕</button>
+          </span>
+        </div>`;
+      }).join("") : `<div class="empty" style="padding:20px">${kind.emptyText}</div>`}
+    </div>`;
+}
+
+const DIARY_CFG = { list: () => diaryList(), addFn: "addDiaryNote", editFn: "editDiaryNote", dbKey: "diary", delLabel: "zápis", placeholder: "Co si chceme poznačit? (důležité věci, milníky…)", emptyText: "Zatím žádné zápisy — napiš první nahoře.", inputId: "diaryTxt", dateId: "diaryDate" };
+
+function diaryBody() { return simpleLogBody(DIARY_CFG); }
+function addDiaryNote() {
+  const txt = (document.getElementById("diaryTxt") || {}).value || "";
+  if (!txt.trim()) { alert("Napiš nejdřív text."); return; }
+  diaryList().push({ date: (document.getElementById("diaryDate") || {}).value || isoLocal(), note: txt.trim(), createdAt: Date.now() });
+  save(); renderAll();
+}
+function editDiaryNote(i) {
+  const e = diaryList()[i];
+  openModal("Upravit zápis", [
+    { key: "date", label: "Datum", type: "date", value: e.date || "" },
+    { key: "note", label: "Text", type: "textarea", value: e.note || "" }
+  ], d => { DB.diary[i] = { ...e, ...d }; });
+}
+
+// ===== Cvičení (záložka v Infu): jen datum, že proběhlo, + krátká poznámka =====
+function exNotesList() { if (!Array.isArray(DB.exerciseNotes)) DB.exerciseNotes = []; return DB.exerciseNotes; }
+
+const EXN_CFG = { list: () => exNotesList(), addFn: "addExNote", editFn: "editExNote", dbKey: "exerciseNotes", delLabel: "záznam", placeholder: "Krátce co se cvičilo (volitelné)…", emptyText: "Zatím žádné záznamy — ulož první nahoře (stačí jen datum).", inputId: "exTxt", dateId: "exDate" };
+
+function exerciseBody() {
+  return `<div class="callout" style="margin-bottom:14px"><div class="prose">Jen evidence: vyber datum, případně krátce co proběhlo, a ulož.</div></div>` + simpleLogBody(EXN_CFG);
+}
+function addExNote() {
+  exNotesList().push({ date: (document.getElementById("exDate") || {}).value || isoLocal(), note: ((document.getElementById("exTxt") || {}).value || "").trim(), createdAt: Date.now() });
+  save(); renderAll();
+}
+function editExNote(i) {
+  const e = exNotesList()[i];
+  openModal("Upravit záznam", [
+    { key: "date", label: "Datum", type: "date", value: e.date || "" },
+    { key: "note", label: "Poznámka", type: "textarea", value: e.note || "" }
+  ], d => { DB.exerciseNotes[i] = { ...e, ...d }; });
+} // info | diagnoses | doctors | genetics | family | notes
 
 function renderInfo() {
   const p = DB.patient;
-  const tabs = [["info","Profil"],["diagnoses","Diagnózy"],["doctors","📞 Lékaři a telefony"],["genetics","Genetika"],["topics","Témata"],["notes","Poznámky"]];
+  const tabs = [["info","Profil"],["diagnoses","Diagnózy"],["doctors","Seznam lékařů"],["genetics","Genetika"],["topics","Témata"],["idiary","📖 Deník"],["iexercise","💪 Cvičení"]];
   const headerAction =
     infoTab === "info" ? `<button class="btn" onclick="editProfile()">✎ Upravit</button>`
     : infoTab === "diagnoses" ? `<button class="btn primary" onclick="addDiagnosis()">+ Nová diagnóza</button>`
@@ -3118,7 +3119,7 @@ function renderInfo() {
     <div class="page-header">
       <div>
         <div class="page-title">Info — Martin</div>
-        <div class="page-subtitle">Profil · diagnózy · telefonní seznam lékařů · genetika a rodinná anamnéza · témata</div>
+        <div class="page-subtitle">Profil · diagnózy · seznam lékařů · genetika · témata · deník · cvičení</div>
       </div>
       <div class="page-actions">${headerAction}</div>
     </div>
@@ -3132,7 +3133,8 @@ function renderInfo() {
       : infoTab === "doctors" ? doctorsBody()
       : infoTab === "genetics" ? geneticsBody()
       : infoTab === "topics" ? profileTopicsBody()
-      : renderProfileNotes()}
+      : infoTab === "idiary" ? diaryBody()
+      : exerciseBody()}
   `;
 }
 
@@ -3158,6 +3160,7 @@ function doctorsBody() {
               ${pe.email ? `<a href="mailto:${esc(pe.email)}">✉ ${esc(pe.email)}</a>` : ""}
               ${c.status && c.status !== "aktivní" ? statusTag(c.status) : ""}
             </div>
+            ${c.address ? `<div class="doc-role" style="margin-top:3px">📍 ${esc(c.address)}</div>` : ""}
           </div>
           <div class="row-actions">
             <button class="icon-btn" onclick="editContact(${i})">✎</button>
@@ -3321,7 +3324,7 @@ function goto(page) {
   else if (page === "genetics") { infoTab = "genetics"; page = "info"; }
   else if (page === "diagnoses") { infoTab = "diagnoses"; page = "info"; }
   else if (page === "topics") { infoTab = "topics"; page = "info"; }
-  else if (page === "questions" || page === "notes") { infoTab = "notes"; page = "info"; }
+  else if (page === "questions" || page === "notes" || page === "diary") { infoTab = "idiary"; page = "info"; }
   else if (!PAGES[page]) page = "info";
   $$(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.page === page));
   currentPage = page;
@@ -3337,7 +3340,10 @@ function renderAll() {
   const _ae = document.activeElement;
   const _focusId = (_ae && _ae.id && _ae.closest && _ae.closest("#main")) ? _ae.id : null;
   const _selStart = _focusId && _ae.selectionStart != null ? _ae.selectionStart : null;
+  const _drafts = {};
+  document.querySelectorAll("#main [data-draft]").forEach(el => { if (el.id && el.value) _drafts[el.id] = el.value; });
   $("#main").innerHTML = renderer();
+  Object.keys(_drafts).forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = _drafts[id]; });
   if (_focusId) {
     const el = document.getElementById(_focusId);
     if (el) { el.focus(); try { if (_selStart != null && el.setSelectionRange) el.setSelectionRange(_selStart, _selStart); } catch (e) {} }
