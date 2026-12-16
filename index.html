@@ -3379,7 +3379,7 @@ function maintNext(m) {
 function maintSem(m) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const n = maintNext(m);
-  if (!n.date) return { cls: "grey", label: "bez termínu — doplň datum nebo frekvenci" };
+  if (!n.date) return { cls: "grey", label: "bez termínu — klikni „✓ Provedeno“ nebo zapiš do historie, kdy proběhla naposledy" };
   const days = daysBetween(today, n.date);
   const lbl = n.date.getDate() + ". " + (n.date.getMonth() + 1) + ". " + n.date.getFullYear();
   const pre = n.est ? "odhad další: " : "další: ";
